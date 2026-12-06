@@ -72,6 +72,8 @@ async function checkForUpdate(silencieux = true) {
 
   try {
     const update = await updaterApi.check();
+    // Signature post-quantique (ML-DSA-65) du manifeste : refus sans elle (voir pq_update.rs).
+    if (update) await invoke('update_verify_pq', { raw: update.rawJson });
     if (!update) {
       if (!silencieux) {
         if (status) status.textContent = 'À jour';

@@ -134,6 +134,11 @@ def publier(v, notes, vps):
     with io.open(os.path.join(prep, "latest.json"), "w", encoding="utf-8", newline="\n") as f:
         f.write(manifeste(v, "%s/%s" % (BASE_URL, nom), lire_sig(c["setup_sig"]), notes))
 
+    # Seconde signature, post-quantique (ML-DSA-65) : champ pq_signature de latest.json. Les clients exigent minisign ET ML-DSA.
+    cle_pq = os.environ.get("UPDATE_SIGNING_KEY_PQ") or io.open("D:/MDP/secuscan-pq-update.sk.b64", encoding="utf-8").read()
+    executer([outil("node"), "D:/Projet/outils/pq-update/sign-update-pq.mjs", "secuscan", "manifest", os.path.join(prep, "latest.json")],
+             env=dict(os.environ, UPDATE_SIGNING_KEY_PQ=cle_pq.strip()))
+
     print("  empreinte de l'installeur : %s..." % sha256(c["setup"])[:16])
     print("[canal] televersement vers %s:%s" % (vps, VPS_DIR))
     fichiers = [os.path.join(prep, n) for n in sorted(os.listdir(prep))]

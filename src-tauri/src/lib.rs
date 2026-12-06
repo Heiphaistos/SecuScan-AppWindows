@@ -1,3 +1,4 @@
+mod pq_update;
 mod api;
 mod commands;
 mod engine;
@@ -21,6 +22,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
+            crate::pq_update::update_verify_pq,
             // Scan
             commands::start_scan,
             commands::cancel_scan,

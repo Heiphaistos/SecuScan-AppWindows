@@ -1,6 +1,6 @@
 [package]
 name = "secuscan-ai"
-version = "1.7.0"
+version = "1.8.0"
 description = "SecuScan AI - Offensive & Defensive Security Scanner"
 authors = ["SecuScan"]
 edition = "2021"
@@ -17,6 +17,8 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# Signature post-quantique ML-DSA-65 des mises à jour (pq_update.rs)
+fips204 = { version = "0.4", default-features = false, features = ["ml-dsa-65"] }
 tauri          = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs     = "2"
@@ -56,3 +58,6 @@ opt-level     = 3
 
 [profile.dev]
 opt-level = 0
+
+[dev-dependencies]
+fips204 = { version = "0.4", default-features = false, features = ["default-rng", "ml-dsa-65"] }
