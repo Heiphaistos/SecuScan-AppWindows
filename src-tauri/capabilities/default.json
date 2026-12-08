@@ -10,12 +10,6 @@
     "dialog:default",
     "dialog:allow-open",
     "dialog:allow-save",
-    "fs:default",
-    "fs:allow-read-file",
-    "fs:allow-read-dir",
-    "fs:allow-write-file",
-    "fs:allow-mkdir",
-    "fs:allow-exists",
     "updater:default",
     "process:allow-restart"
   ]

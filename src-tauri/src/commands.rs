@@ -93,7 +93,7 @@ pub async fn request_ai_fix(
         .ok_or_else(|| format!("Aucune clé API configurée pour {key_name}"))?;
 
     let endpoint = if matches!(req.provider, LlmProvider::Antigravity) {
-        keystore::load_antigravity_endpoint()
+        checked_endpoint().await?
     } else {
         None
     };
@@ -275,19 +275,52 @@ pub fn save_antigravity_endpoint(endpoint: String) -> Result<(), String> {
     if endpoint.len() > 2048 {
         return Err("URL trop longue (max 2048 caractères)".to_string());
     }
-    // FIX M7 — SSRF: enforce HTTPS and block private/local addresses
+    validate_endpoint(&endpoint)?;
+    keystore::save_antigravity_endpoint(&endpoint)
+}
+
+/// Adresse de service acceptable : HTTPS, sans identifiants, hôte public (anti-SSRF).
+fn validate_endpoint(endpoint: &str) -> Result<url::Url, String> {
     if !endpoint.starts_with("https://") {
         return Err("L'adresse du service doit utiliser HTTPS (https://)".to_string());
     }
-
-    let url = url::Url::parse(&endpoint)
-        .map_err(|e| format!("URL invalide: {e}"))?;
-
-    if url.host().map_or(true, is_blocked_host) {
+    let url = url::Url::parse(endpoint).map_err(|e| format!("URL invalide: {e}"))?;
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("L'adresse du service ne doit pas contenir d'identifiants".to_string());
+    }
+    if url.host().is_none_or(is_blocked_host) {
         return Err("Les adresses locales/privées ne sont pas autorisées".to_string());
     }
+    Ok(url)
+}
 
-    keystore::save_antigravity_endpoint(&endpoint)
+/// Adresse Antigravity enregistrée, revérifiée au moment de s'en servir.
+///
+/// Le contrôle fait à l'enregistrement ne suffit pas : le fichier de réglages n'est pas
+/// signé (un autre programme du compte peut y écrire une adresse), et un nom de domaine
+/// public peut résoudre vers une adresse interne. Or la clé API et le code source partent
+/// vers cette adresse. On revalide donc l'URL et les adresses que le nom résout.
+async fn checked_endpoint() -> Result<Option<String>, String> {
+    let Some(endpoint) = keystore::load_antigravity_endpoint() else {
+        return Ok(None);
+    };
+    let url = validate_endpoint(&endpoint)?;
+    if let Some(url::Host::Domain(domain)) = url.host() {
+        let port = url.port_or_known_default().unwrap_or(443);
+        let addrs = tokio::net::lookup_host((domain, port))
+            .await
+            .map_err(|e| format!("Résolution de {domain} impossible : {e}"))?;
+        for addr in addrs {
+            let blocked = match addr.ip() {
+                std::net::IpAddr::V4(ip) => is_blocked_host(url::Host::Ipv4(ip)),
+                std::net::IpAddr::V6(ip) => is_blocked_host(url::Host::Ipv6(ip)),
+            };
+            if blocked {
+                return Err(format!("{domain} pointe vers une adresse locale ou privée : requête refusée"));
+            }
+        }
+    }
+    Ok(Some(endpoint))
 }
 
 /// Hôte interdit pour un endpoint sortant (anti-SSRF). `url` normalise déjà les IP
@@ -352,7 +385,7 @@ pub async fn batch_ai_fix(
     let api_key = keystore::load_key(key_name)?
         .ok_or_else(|| format!("Aucune clé API configurée pour {key_name}"))?;
     let ag_endpoint = if matches!(provider, LlmProvider::Antigravity) {
-        keystore::load_antigravity_endpoint()
+        checked_endpoint().await?
     } else {
         None
     };
@@ -366,8 +399,10 @@ pub async fn batch_ai_fix(
     let total_files = by_file.len();
     let mut patches: Vec<FilePatch> = Vec::new();
 
-    // Chemin racine du scan — tous les fichiers doivent être dedans
-    let scan_root = scan_root(&state);
+    // Chemin racine du scan — tous les fichiers doivent être dedans. Sans racine vérifiable
+    // (dossier supprimé ou déplacé depuis le scan), on refuse : auparavant le contrôle était
+    // simplement sauté et n'importe quel chemin du résultat était lu puis envoyé au service d'IA.
+    let scan_root = Some(scan_root(&state).ok_or("Dossier scanné introuvable : relancez une analyse avant la correction groupée")?);
 
     for (file_idx, (file_path, vuln_indices)) in by_file.iter().enumerate() {
         // FIX VULN 3 — Valider que le fichier est bien dans le répertoire scanné
@@ -589,5 +624,14 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&outside_f).unwrap(), "x");
         assert_eq!(std::fs::read_to_string(&inside_f).unwrap(), "ok");
         std::fs::remove_dir_all(&base).ok();
+    }
+
+    #[test]
+    fn endpoint_valide_seulement_si_https_public_et_sans_identifiants() {
+        assert!(validate_endpoint("https://api.example.com/v1/chat").is_ok());
+        assert!(validate_endpoint("http://api.example.com/v1/chat").is_err(), "HTTP refusé");
+        assert!(validate_endpoint("https://user:secret@api.example.com/").is_err(), "identifiants dans l'URL");
+        assert!(validate_endpoint("https://127.0.0.1/").is_err());
+        assert!(validate_endpoint("https://[::1]/").is_err());
     }
 }

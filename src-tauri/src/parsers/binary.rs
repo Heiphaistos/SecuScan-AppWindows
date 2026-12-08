@@ -66,7 +66,10 @@ rule RansomwareIndicators {
         $ext1 = ".encrypted"              ascii wide
         $note = "DECRYPT"                 ascii wide
     condition:
-        2 of them
+        // Chiffrer n'est pas suspect en soi : la DESTRUCTION DES SAUVEGARDES doit être présente.
+        // Avant, « .encrypted » + « DECRYPT » suffisaient et tout logiciel de chiffrement,
+        // de sauvegarde ou de coffre-fort était classé rançongiciel.
+        any of ($vss*) and any of ($ext1, $note)
 }
 rule PackerUPX {
     meta:
@@ -296,4 +299,29 @@ pub fn handles_extension(ext: &str) -> bool {
     matches!(ext.to_lowercase().as_str(),
         "exe" | "dll" | "sys" | "ocx" | "scr" | "com" | "drv"
     )
+}
+
+#[cfg(test)]
+mod tests_rancongiciel {
+    use super::*;
+
+    fn regles(data: &[u8]) -> Vec<String> {
+        scan_binary(Path::new("outil.exe"), data).into_iter().map(|v| v.title).collect()
+    }
+
+    /// Un logiciel de chiffrement ou de sauvegarde contient « .encrypted » et « DECRYPT » :
+    /// ce n'est pas un rançongiciel tant qu'il ne détruit pas les sauvegardes.
+    #[test]
+    fn un_logiciel_de_chiffrement_n_est_pas_un_rancongiciel() {
+        let legit = b"MZ....Usage: vault --DECRYPT file.encrypted --key k";
+        assert!(!regles(legit).iter().any(|t| t.contains("RansomwareIndicators")), "{:?}", regles(legit));
+    }
+
+    #[test]
+    fn chiffrement_et_destruction_des_sauvegardes_declenchent() {
+        let mut m = b"MZ....".to_vec();
+        m.extend_from_slice(b"vssadmin delete shadows /all /quiet");
+        m.extend_from_slice(b" files renamed to .encrypted - read HOW_TO_DECRYPT.txt");
+        assert!(regles(&m).iter().any(|t| t.contains("RansomwareIndicators")), "{:?}", regles(&m));
+    }
 }
