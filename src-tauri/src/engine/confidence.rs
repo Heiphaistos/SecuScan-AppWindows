@@ -465,6 +465,39 @@ fn is_behaviour(cat: &VulnCategory) -> bool {
 /// Signal de CODE MALVEILLANT (et non de faille) : comportement détecté dans un script
 /// ou un binaire, ou réputation en ligne. Une injection SSTI dans une appli web est une
 /// faille, pas un virus.
+/// Range le risque de code malveillant dans une catégorie lisible : (identifiant, titre, preuve).
+pub fn classify_malware(p: u8, signals: usize, confirmed: bool) -> (&'static str, &'static str, String) {
+    match p {
+        65..=100 if confirmed => (
+            "malveillant_confirme",
+            "Code malveillant confirmé",
+            "Preuve directe : au moins un fichier est répertorié comme malveillant par une base antivirus ou de réputation.".into(),
+        ),
+        65..=100 => (
+            "malveillant_probable",
+            "Code malveillant probable — non confirmé par un antivirus",
+            "Déduction, pas preuve : des comportements typiques des malwares sont combinés, mais aucune base antivirus ne reconnaît ces fichiers. Un outil d'administration ou de test de sécurité légitime peut présenter le même profil.".into(),
+        ),
+        26..=64 => (
+            "douteux",
+            "Comportements douteux — ni preuve de malveillance, ni garantie",
+            "Indices seulement : ces comportements existent aussi dans des scripts et programmes légitimes.".into(),
+        ),
+        _ if signals > 0 => (
+            "faux_positif_probable",
+            "Faux positif probable — aucun code malveillant vraisemblable",
+            format!(
+                "{signals} comportement(s) relevé(s) dans des scripts ou binaires, tous courants dans du code légitime (chiffrement, accès réseau, lancement de programmes…). Aucun n'est une preuve de malveillance."
+            ),
+        ),
+        _ => (
+            "aucun",
+            "Aucun code malveillant détecté",
+            "Aucun comportement de virus ou de script d'attaque n'a été relevé.".into(),
+        ),
+    }
+}
+
 fn is_malware_signal(v: &Vulnerability) -> bool {
     if v.title.starts_with("YARA:") || v.title.starts_with("Réputation en ligne") {
         return true;
@@ -719,7 +752,19 @@ pub fn apply(result: &mut ScanResult) {
              Probabilité qu'un code malveillant (virus, script d'attaque) soit présent : {malware} %."
         )
     };
+    // Catégorie en clair du risque de code malveillant. Une correspondance exacte dans une
+    // base antivirus est une PREUVE ; une combinaison de comportements n'est qu'une DÉDUCTION.
+    let signals = result.vulnerabilities.iter().filter(|v| is_malware_signal(v)).count();
+    let confirmed = result
+        .vulnerabilities
+        .iter()
+        .any(|v| v.title.starts_with("Réputation en ligne") && v.confidence >= 90);
+    let (malware_category, malware_headline, malware_evidence) = classify_malware(malware, signals, confirmed);
+
     result.assessment = crate::models::ScanAssessment {
+        malware_category: malware_category.into(),
+        malware_headline: malware_headline.into(),
+        malware_evidence,
         likely_real,
         to_review,
         likely_false_positive: likely_fp,
@@ -747,3 +792,18 @@ pub fn severity_fr(s: &Severity) -> &'static str {
 #[cfg(test)]
 #[path = "confidence_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod tests_categorie {
+    use super::classify_malware;
+
+    #[test]
+    fn categories_exhaustives() {
+        assert_eq!(classify_malware(95, 2, true).0, "malveillant_confirme");
+        assert_eq!(classify_malware(80, 2, false).0, "malveillant_probable");
+        assert_eq!(classify_malware(40, 1, false).0, "douteux");
+        assert_eq!(classify_malware(9, 3, false).0, "faux_positif_probable");
+        assert_eq!(classify_malware(0, 0, false).0, "aucun");
+        assert!(classify_malware(80, 2, false).2.contains("Déduction"));
+    }
+}

@@ -21,7 +21,6 @@ tauri-build = { version = "2", features = [] }
 fips204 = { version = "0.4", default-features = false, features = ["ml-dsa-65"] }
 tauri          = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
-tauri-plugin-fs     = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
