@@ -1,6 +1,6 @@
 [package]
 name = "secuscan-ai"
-version = "1.13.0"
+version = "1.14.0"
 description = "SecuScan AI - Offensive & Defensive Security Scanner"
 authors = ["SecuScan"]
 edition = "2021"
@@ -21,7 +21,6 @@ tauri-build = { version = "2", features = [] }
 fips204 = { version = "0.5", default-features = false, features = ["ml-dsa-65"] }
 tauri          = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
-tauri-plugin-fs     = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 

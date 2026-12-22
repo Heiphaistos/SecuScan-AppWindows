@@ -716,3 +716,11 @@ input, select, textarea { font: inherit; color: inherit; }
 .diff-same { color: var(--text-muted); display: block; }
 .diff-del  { color: #ff6b6b; background: rgba(255,107,107,0.08); display: block; }
 .diff-add  { color: #4ade80; background: rgba(74,222,128,0.08);  display: block; }
+
+/* Catégorie en clair du risque de code malveillant */
+.malware-cat { margin: 12px 0 4px; padding: 10px 14px; border-radius: 10px; border-left: 4px solid #8a97a3; background: rgba(120, 135, 150, 0.10); font-size: 13px; line-height: 1.45; }
+.malware-cat strong { display: block; margin-bottom: 2px; }
+.mc-aucun, .mc-faux_positif_probable { border-left-color: #22c55e; }
+.mc-douteux { border-left-color: #eab308; }
+.mc-malveillant_probable { border-left-color: #f97316; }
+.mc-malveillant_confirme { border-left-color: #ef4444; }

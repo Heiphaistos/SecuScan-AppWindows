@@ -238,9 +238,21 @@ fn write_raw(stored: &StoredKeys) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(stored).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| e.to_string())?;
+    // Créé d'emblée en 0600 sous Unix : écrire puis restreindre laissait les clés lisibles
+    // par tous (0644) pendant un instant.
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
     #[cfg(unix)]
     {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    opts.open(&path)
+        .and_then(|mut f| std::io::Write::write_all(&mut f, json.as_bytes()))
+        .map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        // Fichier déjà présent avec des droits plus larges (ancienne version) : on resserre.
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).map_err(|e| e.to_string())?;
     }

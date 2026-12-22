@@ -4456,7 +4456,7 @@ dependencies = [
 
 [[package]]
 name = "secuscan-ai"
-version = "1.13.0"
+version = "1.14.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4477,7 +4477,6 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
- "tauri-plugin-fs",
  "tauri-plugin-process",
  "tauri-plugin-updater",
  "thiserror 1.0.69",

@@ -64,7 +64,21 @@ function renderAssessment(scan) {
     tile(a.likely_false_positive, 'faux positif(s) probable(s) < 30 %', '#22c55e'),
     tile(`${a.malware_probability} %`, 'probabilité de code malveillant', realColor(a.malware_probability)),
   );
-  document.getElementById('assessSummary').textContent = a.summary;
+  // Risque de code malveillant dit en clair (faux positif probable / probable / confirmé).
+  const summaryEl = document.getElementById('assessSummary');
+  let cat = document.getElementById('assessCategory');
+  if (!cat) {
+    cat = mk('p', { cls: 'malware-cat' });
+    cat.id = 'assessCategory';
+    summaryEl.before(cat);
+  }
+  cat.className = `malware-cat mc-${a.malware_category || 'aucun'}`;
+  cat.replaceChildren(
+    mk('strong', { text: a.malware_headline || '' }),
+    document.createTextNode(a.malware_evidence || ''),
+  );
+  cat.classList.toggle('hidden', !a.malware_headline);
+  summaryEl.textContent = a.summary;
   document.getElementById('assessMethod').textContent = a.method;
   document.getElementById('fpFilterRow').classList.toggle('hidden', !a.likely_false_positive);
 

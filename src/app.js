@@ -7,7 +7,6 @@
 const { invoke }  = window.__TAURI__.core;
 const { listen }  = window.__TAURI__.event;
 const { open, save } = window.__TAURI__.dialog;
-const { writeTextFile, BaseDirectory } = window.__TAURI__.fs;
 // Plugins de mise a jour. `withGlobalTauri` les expose sous window.__TAURI__ ;
 // ils sont absents en dehors d'un build Tauri, d'ou le garde-fou.
 const updaterApi = window.__TAURI__.updater;
@@ -668,7 +667,8 @@ function toggleDiff(idx, patch) {
     const patchLines = patch.patched_content.split('\n');
     let diffHtml = '';
     const maxLines = Math.max(origLines.length, patchLines.length);
-    for (let i = 0; i < maxLines && i < 200; i++) {
+    const DIFF_MAX_LINES = 3000;
+    for (let i = 0; i < maxLines && i < DIFF_MAX_LINES; i++) {
       const o = origLines[i] ?? '';
       const p = patchLines[i] ?? '';
       if (o === p) {
@@ -677,6 +677,11 @@ function toggleDiff(idx, patch) {
         if (o) diffHtml += `<span class="diff-del">-${escHtml(o)}\n</span>`;
         if (p) diffHtml += `<span class="diff-add">+${escHtml(p)}\n</span>`;
       }
+    }
+    // Jamais d'aperçu partiel passé sous silence : un changement au-delà de la limite serait
+    // appliqué sans avoir été vu.
+    if (maxLines > DIFF_MAX_LINES) {
+      diffHtml += `<span class="diff-del">… ${maxLines - DIFF_MAX_LINES} ligne(s) supplémentaire(s) NON AFFICHÉE(S) : relisez le fichier entier avant d'appliquer ce correctif.\n</span>`;
     }
     pre.innerHTML = diffHtml || '(identique)';
     pre.classList.remove('hidden');

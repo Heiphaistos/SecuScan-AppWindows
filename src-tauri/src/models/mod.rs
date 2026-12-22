@@ -299,7 +299,16 @@ pub struct FileReputation {
 
 /// Synthèse chiffrée du scan.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct ScanAssessment {
+    /// Catégorie sans ambiguïté pour le risque de code malveillant : `aucun`,
+    /// `faux_positif_probable`, `douteux`, `malveillant_probable` (déduit du comportement)
+    /// ou `malveillant_confirme` (base antivirus).
+    pub malware_category: String,
+    /// Titre en clair de la catégorie.
+    pub malware_headline: String,
+    /// Niveau de preuve : preuve directe ou déduction.
+    pub malware_evidence: String,
     /// Résultats probablement réels (≥ 55 %).
     pub likely_real:     usize,
     /// Résultats à vérifier (30–54 %).
