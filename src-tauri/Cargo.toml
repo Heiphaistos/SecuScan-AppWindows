@@ -1,6 +1,6 @@
 [package]
 name = "secuscan-ai"
-version = "1.11.0"
+version = "1.12.0"
 description = "SecuScan AI - Offensive & Defensive Security Scanner"
 authors = ["SecuScan"]
 edition = "2021"

@@ -491,12 +491,13 @@ fn write_patch(file_path: &str, patched_content: &str, scan_root: Option<&std::p
         return Err(format!("Extension .{} non autorisée pour les patches", ext));
     }
 
-    // Une copie par patch (horodatée) : le fichier d'avant chaque écriture de l'IA reste récupérable, l'original
-    // comme les versions intermédiaires.
-    let horo = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    // Copie de l'ORIGINAL avant la première écriture de l'IA : un second patch ne l'écrase pas (retour arrière
+    // vers le fichier d'avant SecuScan toujours possible).
     let mut bak = canonical.clone().into_os_string();
-    bak.push(format!(".secuscan-{horo}.bak"));
-    std::fs::copy(&canonical, &bak).map_err(|e| format!("Sauvegarde impossible avant écriture {}: {e}", canonical.display()))?;
+    bak.push(".secuscan.bak");
+    if !std::path::Path::new(&bak).exists() {
+        std::fs::copy(&canonical, &bak).map_err(|e| format!("Sauvegarde impossible avant écriture {}: {e}", canonical.display()))?;
+    }
     std::fs::write(&canonical, patched_content.as_bytes())
         .map_err(|e| format!("Échec écriture {}: {e}", canonical.display()))
 }
