@@ -699,6 +699,13 @@ async function applySinglePatch(idx) {
 }
 
 async function applyAllPatches() {
+  const restants = batchPatches.filter((p) => !p.applied).length;
+  if (!restants) return;
+  // Correctifs écrits par une IA à partir de code non fiable : jamais d'écriture en masse sans accord explicite.
+  const ok = await window.__TAURI__.dialog.ask(
+    `Écrire ${restants} correctif(s) proposés par l'IA directement dans tes fichiers ?\n\nVérifie les aperçus avant : le code analysé peut contenir des instructions piégées.`,
+    { title: 'Appliquer tous les correctifs', kind: 'warning' });
+  if (!ok) return;
   let applied = 0;
   for (let i = 0; i < batchPatches.length; i++) {
     if (!batchPatches[i].applied) {

@@ -491,6 +491,10 @@ fn write_patch(file_path: &str, patched_content: &str, scan_root: Option<&std::p
         return Err(format!("Extension .{} non autorisée pour les patches", ext));
     }
 
+    // Copie de l'original avant d'écrire la version de l'IA : retour arrière toujours possible.
+    let mut bak = canonical.clone().into_os_string();
+    bak.push(".secuscan.bak");
+    std::fs::copy(&canonical, &bak).map_err(|e| format!("Sauvegarde impossible avant écriture {}: {e}", canonical.display()))?;
     std::fs::write(&canonical, patched_content.as_bytes())
         .map_err(|e| format!("Échec écriture {}: {e}", canonical.display()))
 }

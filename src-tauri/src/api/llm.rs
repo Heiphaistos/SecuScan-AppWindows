@@ -167,7 +167,7 @@ async fn call_gemini(
 ) -> Result<String, String> {
     let model = "gemini-1.5-flash";
     let url   = format!(
-        "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     );
 
     let body = GeminiRequest {
@@ -183,6 +183,7 @@ async fn call_gemini(
     let resp = client
         .post(&url)
         .header("content-type", "application/json")
+        .header("x-goog-api-key", api_key) // pas dans l'URL : reqwest la recopie dans ses erreurs
         .json(&body)
         .send()
         .await
