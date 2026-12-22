@@ -64,6 +64,8 @@ fn cap(data: &[u8]) -> &[u8] {
 // ─── Dispatch to appropriate parser ──────────────────────────────────────────
 
 fn dispatch(path: &Path, data: &[u8], cfg: &ScanConfig) -> Vec<Vulnerability> {
+    // Copie de l'original laissée par SecuScan avant un correctif IA : mêmes trouvailles que l'original, en double.
+    if path.to_string_lossy().ends_with(".secuscan.bak") { return Vec::new(); }
     let ext = file_extension(path).to_lowercase();
     let ext = ext.as_str();
 
