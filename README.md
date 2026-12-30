@@ -5,7 +5,7 @@
   ![Version](https://img.shields.io/badge/version-1.1.2-blue)
   ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?logo=windows)
   ![Stack](https://img.shields.io/badge/stack-Tauri%20v2%20%2B%20Rust-purple)
-  ![License](https://img.shields.io/badge/licence-MIT-green)
+  ![License](https://img.shields.io/badge/licence-tous%20droits%20r%C3%A9serv%C3%A9s-red)
 </div>
 
 ---
@@ -167,7 +167,7 @@ python outils/publier.py --notes "Ce qui change pour l'utilisateur."
 
 ## Licence
 
-MIT — voir [LICENSE](LICENSE)
+© 2026 Heiphaistos. Tous droits réservés : copie, modification et redistribution interdites sans accord écrit. Voir [LICENSE](LICENSE).
 
 ---
 
